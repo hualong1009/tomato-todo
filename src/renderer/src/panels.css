@@ -139,6 +139,29 @@
   z-index: 6;
 }
 
+/* 中央弹框通过 portal 挂在 body，避免详情面板的 transform 限制 fixed 定位。 */
+.detail-expanded-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.52);
+}
+
+.detail-expanded-backdrop .detail-panel-expanded {
+  width: min(900px, 100%);
+  max-width: 100%;
+  height: min(850px, 100%);
+  flex: 0 1 900px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  animation: none;
+}
+
 .detail-header {
   flex: 0 0 auto;
   display: flex;
@@ -250,6 +273,16 @@
   font-size: 12.5px;
   line-height: 1.7;
   color: var(--ink-soft);
+}
+
+/* 正文图片保持原始宽高比，不撑破侧栏或预览；超长内容由容器滚动。 */
+.detail-content-view .markdown img,
+.rich-preview .markdown img {
+  max-width: 100%;
+  max-height: 50vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
 }
 
 .detail-content-empty {
@@ -1853,7 +1886,10 @@
 
 .rich-textarea {
   flex: 1;
+  min-width: 0;
   min-height: 120px;
+  max-height: 50vh;
+  overflow: auto;
   padding: 10px 12px;
   border: 0 !important;
   margin-top: 0 !important;
@@ -1871,8 +1907,9 @@
 .rich-preview {
   flex: 1;
   min-width: 0;
+  max-height: 50vh;
   padding: 10px 12px;
-  overflow-x: auto;
+  overflow: auto;
   border-left: 1px solid var(--line);
   font-size: 12.5px;
 }
