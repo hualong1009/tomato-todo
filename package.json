@@ -5,7 +5,7 @@
   "description": "番茄待办 - 桌面待办、分组、桌面便签、番茄钟与 AI 回顾",
   "main": "./out/main/index.js",
   "author": "Tomato Todo",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "scripts": {
     "dev": "electron-vite dev",
     "start": "electron-vite preview",

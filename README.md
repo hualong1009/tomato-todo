@@ -164,7 +164,7 @@ GitHub Actions 自动构建（测试、Android / Windows 发布流水线）见 [
 
 ## 许可证
 
-项目代码采用 [MIT License](LICENSE)。基于 Twemoji 改编的图标遵循其原有的 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。
+项目代码采用 [Apache License 2.0](LICENSE)，版权和第三方归属说明见 [NOTICE](NOTICE)。此前已按 MIT 协议发布的版本仍遵循其原有许可。基于 Twemoji 改编的图标遵循其原有的 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。
 
 ## 安卓版（Capacitor）
 
