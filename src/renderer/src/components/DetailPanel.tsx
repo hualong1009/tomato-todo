@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { STICKY_COLORS, URGENCY_META } from '@shared/defaults'
 import type { AppState, Attachment, Todo, UpdateTodoPatch, Urgency } from '@shared/types'
 import { formatBytes } from '@shared/attachments'
@@ -19,6 +20,7 @@ import {
   CheckIcon,
   ClockIcon,
   DownloadIcon,
+  ExpandIcon,
   PaperclipIcon,
   PaletteIcon,
   PencilIcon,
@@ -72,6 +74,8 @@ export function DetailPanel({
   const attachInputRef = useRef<HTMLInputElement | null>(null)
   /** 详情面板默认是只读预览，点编辑图标才进入编辑态，编辑完需手动保存。 */
   const [editing, setEditing] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const expandButtonRef = useRef<HTMLButtonElement | null>(null)
   const todoRef = useRef(todo)
   todoRef.current = todo
   const archived = Boolean(todo.archivedAt)
@@ -94,7 +98,13 @@ export function DetailPanel({
     setExpected(toDatetimeLocal(todo.expectedAt))
     setSaveState('saved')
     setEditing(false)
+    setExpanded(false)
   }, [todo.id])
+
+  // 切换到弹框 / 侧栏后，将焦点留在切换按钮，便于键盘用户继续操作。
+  useEffect(() => {
+    if (expanded) expandButtonRef.current?.focus()
+  }, [expanded])
 
   const startEditing = () => {
     if (archived) return
@@ -165,16 +175,18 @@ export function DetailPanel({
   // 手机端返回键和面板上的关闭按钮走同一套逻辑（编辑中会先确认）
   useBackDismiss(true, requestClose)
 
-  // 编辑态支持 Ctrl+S 保存、Esc 取消
+  // 弹框中的 Esc 先回到侧栏，保留草稿；侧栏编辑时 Esc 取消编辑。
   useEffect(() => {
-    if (!editing) return
+    if (!editing && !expanded) return
     const handler = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      if (event.defaultPrevented) return
+      if (editing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
         event.preventDefault()
         void saveEditing()
       } else if (event.key === 'Escape') {
         event.preventDefault()
-        cancelEditing()
+        if (expanded) setExpanded(false)
+        else if (editing) cancelEditing()
       }
     }
     window.addEventListener('keydown', handler)
@@ -186,8 +198,14 @@ export function DetailPanel({
     if (ok) setSaveState('saved')
   }
 
-  return (
-    <aside className="detail-panel" data-testid="detail-panel">
+  const panel = (
+    <aside
+      className={`detail-panel ${expanded ? 'detail-panel-expanded' : ''}`}
+      data-testid="detail-panel"
+      role={expanded ? 'dialog' : undefined}
+      aria-modal={expanded ? true : undefined}
+      aria-label={expanded ? '待办详情' : undefined}
+    >
       <header className="detail-header">
         <div className="detail-header-left">
           <span className="detail-eyebrow">TASK DETAIL</span>
@@ -200,6 +218,18 @@ export function DetailPanel({
           </span>
         </div>
         <div className="detail-header-actions">
+          {!isMobile && (
+            <button
+              ref={expandButtonRef}
+              className="icon-btn"
+              onClick={() => setExpanded((current) => !current)}
+              aria-label={expanded ? '返回侧栏' : '居中展开详情'}
+              title={expanded ? '返回侧栏' : '居中展开详情'}
+              data-testid="detail-expand"
+            >
+              <ExpandIcon size={16} />
+            </button>
+          )}
           {!archived && !editing && (
             <button
               className="icon-btn"
@@ -252,7 +282,7 @@ export function DetailPanel({
               placeholder="写下详细内容、背景、拆分步骤…支持 Markdown 与图片"
               onChange={setContent}
               onRequestSave={() => void saveEditing()}
-              onRequestCancel={cancelEditing}
+              onRequestCancel={() => expanded ? setExpanded(false) : cancelEditing()}
             />
             <div className="detail-edit-bar">
               <button
@@ -545,4 +575,20 @@ export function DetailPanel({
       </div>
     </aside>
   )
+
+  // 固定定位的遮罩必须挂到 body，避免详情面板祖先的 transform 影响定位。
+  return expanded
+    ? createPortal(
+        <div
+          className="detail-expanded-backdrop"
+          data-testid="detail-expanded-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setExpanded(false)
+          }}
+        >
+          {panel}
+        </div>,
+        document.body
+      )
+    : panel
 }

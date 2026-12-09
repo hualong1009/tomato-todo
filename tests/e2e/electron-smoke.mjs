@@ -66,6 +66,66 @@ try {
     await page.locator('[data-testid="detail-content-view"]').innerText(),
     /预览改编辑的正文/
   )
+  // 大图在侧栏预览与居中弹框中等比缩放，长正文可以滚动。
+  await page.click('[data-testid="detail-edit"]')
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1600
+    canvas.height = 2200
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#e86b4a'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  await page.locator('[data-testid="detail-panel"] [data-testid="rich-image-input"]').setInputFiles({
+    name: 'large.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64')
+  })
+  await page.waitForFunction(() => document.querySelector('[data-testid="detail-content"]')?.value.includes('data:image/'))
+  const imageDraft = await page.locator('[data-testid="detail-content"]').inputValue()
+  await page.fill('[data-testid="detail-content"]', `${imageDraft}\n${'长内容用于验证滚动\n\n'.repeat(100)}`)
+  assert.equal(await page.locator('[data-testid="detail-content"]').evaluate((el) => el.scrollHeight > el.clientHeight), true, '编辑区长内容可滚动')
+  await page.locator('[data-testid="attachment-input"]').setInputFiles({
+    name: 'draft.txt', mimeType: 'text/plain', buffer: Buffer.from('draft attachment')
+  })
+  await page.waitForSelector('[data-testid="attachment-item"]')
+  await page.click('[data-testid="rich-mode-split"]')
+  await page.waitForSelector('[data-testid="rich-preview"] img')
+  const assertImageFits = async () => {
+    const layout = await page.locator('[data-testid="rich-preview"] img').evaluate((img) => {
+      const container = img.closest('.rich-preview')
+      const image = img.getBoundingClientRect()
+      const preview = container.getBoundingClientRect()
+      return { width: image.width, height: image.height, previewWidth: preview.width, viewportHeight: innerHeight }
+    })
+    assert.ok(layout.width <= layout.previewWidth, '图片不应超出预览宽度')
+    assert.ok(layout.height <= layout.viewportHeight * 0.5 + 1, '高图应缩放到可视区域')
+  }
+  await assertImageFits()
+  assert.equal(await page.locator('[data-testid="rich-preview"]').evaluate((el) => el.scrollHeight > el.clientHeight), true, '预览区长内容可滚动')
+  const draft = await page.locator('[data-testid="detail-content"]').inputValue()
+  await page.click('[data-testid="detail-expand"]')
+  const modal = page.locator('[data-testid="detail-panel"]')
+  assert.equal(await modal.getAttribute('role'), 'dialog')
+  const box = await modal.boundingBox()
+  const viewportWidth = await page.evaluate(() => innerWidth)
+  assert.ok(Math.abs(box.x + box.width / 2 - viewportWidth / 2) < 3, '弹框水平居中')
+  assert.equal(await page.locator('[data-testid="detail-content"]').inputValue(), draft, '展开时保留正文草稿')
+  assert.equal(await page.locator('[data-testid="attachment-item"]').count(), 1, '展开时保留附件草稿')
+  await page.click('[data-testid="rich-mode-preview"]')
+  await assertImageFits()
+  await page.click('[data-testid="rich-mode-edit"]')
+  await page.locator('[data-testid="detail-content"]').focus()
+  await page.keyboard.press('Escape')
+  assert.equal(await modal.getAttribute('role'), null, 'Esc 返回侧栏而不取消编辑')
+  assert.equal(await page.locator('[data-testid="detail-content"]').inputValue(), draft, '收起时保留草稿')
+  await page.click('[data-testid="detail-expand"]')
+  await page.click('[data-testid="detail-save"]')
+  await page.waitForSelector('[data-testid="detail-content-view"] img')
+  assert.equal(await page.locator('[data-testid="detail-attachments-view"] [data-testid="attachment-item"]').count(), 1)
+  await page.click('[data-testid="detail-expand"]')
+  assert.equal(await page.locator('[data-testid="detail-content-view"] img').evaluate((img) => {
+    return img.getBoundingClientRect().width <= img.closest('.detail-content-view').getBoundingClientRect().width
+  }), true, '保存后侧栏图片不溢出')
   await page.click('[data-testid="detail-check"]')
   await page.waitForTimeout(250)
   assert.equal(await page.locator('[data-testid="detail-check"]').getAttribute('aria-checked'), 'false')
