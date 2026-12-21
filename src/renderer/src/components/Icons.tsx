@@ -201,6 +201,14 @@ export const LayersIcon = (props: IconProps) => (
   </svg>
 )
 
+export const ColumnsIcon = (props: IconProps) => (
+  <svg {...base(props)}>
+    <rect x="3.5" y="4" width="5" height="16" rx="1.6" />
+    <rect x="9.5" y="4" width="5" height="9.5" rx="1.6" />
+    <rect x="15.5" y="4" width="5" height="12.5" rx="1.6" />
+  </svg>
+)
+
 export const ClockIcon = (props: IconProps) => (
   <svg {...base(props)}>
     <circle cx="12" cy="12" r="8.2" />
