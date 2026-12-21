@@ -599,6 +599,7 @@ select {
   color: var(--accent);
 }
 
+.nav-icon.tone-board { color: var(--accent-2); }
 .nav-icon.tone-in_progress { color: var(--blue); }
 .nav-icon.tone-overdue { color: var(--danger); }
 .nav-icon.tone-completed { color: var(--green); }

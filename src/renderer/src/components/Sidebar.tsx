@@ -5,6 +5,7 @@ import {
   ArchiveIcon,
   CheckIcon,
   ClockIcon,
+  ColumnsIcon,
   FlameIcon,
   LayersIcon,
   MoreIcon,
@@ -15,6 +16,7 @@ import {
 
 export type ViewKey =
   | 'all'
+  | 'board'
   | 'not_started'
   | 'in_progress'
   | 'overdue'
@@ -53,6 +55,7 @@ export function Sidebar({
   const now = Date.now()
   const counts: Record<string, number> = {
     all: active.length,
+    board: active.length,
     not_started: active.filter((todo) => !todo.startedAt && !todo.completedAt).length,
     in_progress: active.filter((todo) => todo.startedAt && !todo.completedAt).length,
     overdue: active.filter((todo) => isOverdue(todo, now)).length,
@@ -65,6 +68,21 @@ export function Sidebar({
   return (
     <aside className="sidebar">
       <div className="sidebar-scroll">
+        <div className="sidebar-section">
+          <div className="sidebar-label">视图</div>
+          <button
+            className={`nav-item ${view === 'board' ? 'active' : ''}`}
+            onClick={() => onView('board')}
+            data-testid="view-board"
+          >
+            <span className="nav-icon tone-board">
+              <ColumnsIcon size={16} />
+            </span>
+            <span className="nav-text">待办看板</span>
+            <span className="nav-count">{counts.board}</span>
+          </button>
+        </div>
+
         <div className="sidebar-section">
           <div className="sidebar-label">状态视图</div>
           {STATUS_VIEWS.map((item) => (

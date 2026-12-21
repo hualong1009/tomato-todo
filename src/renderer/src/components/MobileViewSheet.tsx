@@ -5,6 +5,7 @@ import {
   ArchiveIcon,
   CheckIcon,
   ClockIcon,
+  ColumnsIcon,
   FlameIcon,
   LayersIcon,
   MoreIcon,
@@ -21,6 +22,7 @@ interface MobileViewSheetProps {
 }
 
 const STATUS_VIEWS: { key: ViewKey; label: string; icon: React.ReactNode; tone: string }[] = [
+  { key: 'board', label: '看板', icon: <ColumnsIcon size={16} />, tone: 'board' },
   { key: 'all', label: '全部', icon: <LayersIcon size={16} />, tone: 'all' },
   { key: 'not_started', label: '未开始', icon: <ClockIcon size={16} />, tone: 'not_started' },
   { key: 'in_progress', label: '进行中', icon: <FlameIcon size={16} />, tone: 'in_progress' },
@@ -41,6 +43,7 @@ export function MobileViewSheet({
   const active = state.todos.filter((todo) => !todo.archivedAt)
   const counts: Record<string, number> = {
     all: active.length,
+    board: active.length,
     not_started: active.filter((todo) => !todo.startedAt && !todo.completedAt).length,
     in_progress: active.filter((todo) => todo.startedAt && !todo.completedAt).length,
     overdue: active.filter((todo) => isOverdue(todo, now)).length,

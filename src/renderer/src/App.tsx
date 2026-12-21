@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { BOARD_COLUMNS, boardDropPatch } from '@shared/board'
 import { DEFAULT_GROUP_ID, URGENCY_META } from '@shared/defaults'
 import type {
   AddTodoInput,
@@ -7,9 +8,10 @@ import type {
   SecurityState,
   SummaryRange,
   Todo,
+  TodoStatus,
   UpdateTodoPatch
 } from '@shared/types'
-import { isOverdue, STATUS_META } from '@shared/todoUtils'
+import { getTodoStatus, isOverdue, STATUS_META } from '@shared/todoUtils'
 import { RELEASES_URL } from '@shared/updates'
 import { AIPanel } from './components/AIPanel'
 import { ConfirmDialog, NameDialog, Toast, type ToastState } from './components/Dialogs'
@@ -48,6 +50,7 @@ import { SettingsModal } from './components/SettingsModal'
 import { isMobile } from './platform'
 import { dismissTopOverlay, exitMobileApp, installBackButton } from './platform/backNavigation'
 import { BottomSheet } from './components/BottomSheet'
+import { KanbanBoard } from './components/KanbanBoard'
 import { MobileViewSheet } from './components/MobileViewSheet'
 import { Sidebar, type ViewKey } from './components/Sidebar'
 import { TitleBar } from './components/TitleBar'
@@ -387,6 +390,18 @@ export default function App() {
     if (ok) showToast('任务已开始，状态切换为进行中', 'success')
   }
 
+  /** 看板拖拽 / 菜单「移动到状态」：把待办切换到目标状态列 */
+  const moveTodoToStatus = async (todo: Todo, target: TodoStatus) => {
+    if (todo.archivedAt) return
+    const patch = boardDropPatch(todo, target, Date.now())
+    if (!patch) {
+      showToast(`已在「${STATUS_META[target].label}」`, 'info')
+      return
+    }
+    const ok = await runAction(() => window.api.updateTodo(todo.id, patch))
+    if (ok) showToast(`已移到「${STATUS_META[target].label}」`, 'success')
+  }
+
   const pinTodo = async (todo: Todo) => {
     if (isMobile) return // 桌面便签窗口仅在 Electron 中存在
     const ok = await runAction(() => window.api.setPinned(todo.id, !todo.pinned))
@@ -600,6 +615,16 @@ export default function App() {
             onClick: () => void updateTodo(todo.id, { groupId: group.id })
           }))
         },
+        {
+          id: 'status',
+          label: '移动到状态',
+          children: BOARD_COLUMNS.map((status) => ({
+            id: `status-${status}`,
+            label: STATUS_META[status].label,
+            checked: getTodoStatus(todo, Date.now()) === status,
+            onClick: () => void moveTodoToStatus(todo, status)
+          }))
+        },
         { id: 'sep-2', type: 'separator' },
         {
           id: 'edit',
@@ -664,6 +689,8 @@ export default function App() {
 
     if (view === 'all') {
       archivedFiltered = archivedAll
+    } else if (view === 'board') {
+      activeFiltered = active
     } else if (view === 'not_started') {
       activeFiltered = active.filter((todo) => !todo.startedAt && !todo.completedAt)
     } else if (view === 'in_progress') {
@@ -722,21 +749,25 @@ export default function App() {
   const viewTitle =
     view === 'all'
       ? '全部待办'
-      : view === 'not_started'
-        ? '未开始'
-        : view === 'in_progress'
-          ? '进行中'
-          : view === 'overdue'
-            ? '未完成'
-            : view === 'completed'
-              ? '已完成'
-              : view === 'archived'
-                ? '已归档'
-                : activeGroup?.name ?? '分组'
+      : view === 'board'
+        ? '待办看板'
+        : view === 'not_started'
+          ? '未开始'
+          : view === 'in_progress'
+            ? '进行中'
+            : view === 'overdue'
+              ? '未完成'
+              : view === 'completed'
+                ? '已完成'
+                : view === 'archived'
+                  ? '已归档'
+                  : activeGroup?.name ?? '分组'
   const viewSubtitle =
-    view === 'archived'
-      ? '归档不是删除，灰色显示且不会进入 AI 回顾'
-      : view === 'overdue'
+    view === 'board'
+      ? '拖动卡片切换状态，右键可编辑或查看详情'
+      : view === 'archived'
+        ? '归档不是删除，灰色显示且不会进入 AI 回顾'
+        : view === 'overdue'
         ? '超过期望完成时间且尚未完成的任务'
         : view === 'in_progress'
           ? '已点击开始或进入番茄专注的任务'
@@ -796,6 +827,22 @@ export default function App() {
       onContext={openTodoMenu}
       onRestore={restoreTodo}
       onDeleteForever={requestDeleteForever}
+    />
+  )
+
+  const boardElement = (
+    <KanbanBoard
+      todos={listData.sections.flatMap((section) => section.todos)}
+      groups={state.groups}
+      selectedId={selectedId}
+      now={now}
+      emptyText={search ? '没有匹配的待办' : '还没有待办，先在上方新建一条吧'}
+      onSelect={setSelectedId}
+      onContext={openTodoMenu}
+      onDropStatus={(todoId, target) => {
+        const todo = state.todos.find((item) => item.id === todoId)
+        if (todo) void moveTodoToStatus(todo, target)
+      }}
     />
   )
 
@@ -910,7 +957,7 @@ export default function App() {
             </span>
           </div>
 
-          <main className="mobile-main">{todoListElement}</main>
+          <main className="mobile-main">{view === 'board' ? boardElement : todoListElement}</main>
 
           {view !== 'archived' && (
             <button
@@ -984,7 +1031,13 @@ export default function App() {
               <header className="main-header">
                 <div className="view-heading">
                   <span className="view-eyebrow">
-                    {view === 'archived' ? 'ARCHIVE' : view.startsWith('group:') ? 'GROUP' : 'WORKSPACE'}
+                    {view === 'board'
+                      ? 'KANBAN'
+                      : view === 'archived'
+                        ? 'ARCHIVE'
+                        : view.startsWith('group:')
+                          ? 'GROUP'
+                          : 'WORKSPACE'}
                   </span>
                   <h1>{viewTitle}</h1>
                   <p>{viewSubtitle}</p>
@@ -1077,7 +1130,7 @@ export default function App() {
                   <TodoComposer ref={composerRef} groups={state.groups} defaultGroupId={defaultGroupId} onAdd={addTodo} />
                 )}
 
-                {todoListElement}
+                {view === 'board' ? boardElement : todoListElement}
               </div>
             </main>
 
