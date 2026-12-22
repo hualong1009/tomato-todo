@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { DragEvent } from 'react'
-import { BOARD_COLUMNS, boardColumnOf, compareBoardTodos } from '@shared/board'
+import { BOARD_COLUMNS, boardColumnOf, compareBoardTodos, COMPLETED_COLUMN_LIMIT } from '@shared/board'
 import { URGENCY_META } from '@shared/defaults'
 import type { Group, Todo, TodoStatus } from '@shared/types'
 import { isOverdue, STATUS_META } from '@shared/todoUtils'
@@ -21,6 +21,8 @@ interface KanbanBoardProps {
   onSelect: (id: string) => void
   onContext: (event: React.MouseEvent, todo: Todo) => void
   onDropStatus: (todoId: string, target: TodoStatus) => void
+  /** 已完成列折叠时，点击「查看全部」跳转到已完成列表视图 */
+  onOpenCompletedView: () => void
 }
 
 /**
@@ -36,7 +38,8 @@ export function KanbanBoard({
   emptyText,
   onSelect,
   onContext,
-  onDropStatus
+  onDropStatus,
+  onOpenCompletedView
 }: KanbanBoardProps) {
   const [dragId, setDragId] = useState<string | null>(null)
   const [overColumn, setOverColumn] = useState<TodoStatus | null>(null)
@@ -85,6 +88,10 @@ export function KanbanBoard({
       {BOARD_COLUMNS.map((status) => {
         const meta = STATUS_META[status]
         const columnTodos = columns.get(status) ?? []
+        // 已完成列只展示最近的若干条，其余折叠，避免看板被刷屏
+        const isCompleted = status === 'completed'
+        const visibleTodos = isCompleted ? columnTodos.slice(0, COMPLETED_COLUMN_LIMIT) : columnTodos
+        const hiddenCount = columnTodos.length - visibleTodos.length
         return (
           <section
             key={status}
@@ -105,7 +112,7 @@ export function KanbanBoard({
               <span className="section-line" />
             </header>
             <div className="board-cards">
-              {columnTodos.map((todo) => (
+              {visibleTodos.map((todo) => (
                 <BoardCard
                   key={todo.id}
                   todo={todo}
@@ -125,6 +132,15 @@ export function KanbanBoard({
                 </div>
               )}
             </div>
+            {isCompleted && hiddenCount > 0 && (
+              <button
+                className="board-column-footer"
+                onClick={onOpenCompletedView}
+                data-testid="board-completed-more"
+              >
+                还有 {hiddenCount} 条已完成，点击查看全部
+              </button>
+            )}
           </section>
         )
       })}

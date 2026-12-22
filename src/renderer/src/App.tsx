@@ -843,6 +843,7 @@ export default function App() {
         const todo = state.todos.find((item) => item.id === todoId)
         if (todo) void moveTodoToStatus(todo, target)
       }}
+      onOpenCompletedView={() => setView('completed')}
     />
   )
 
@@ -959,7 +960,7 @@ export default function App() {
 
           <main className="mobile-main">{view === 'board' ? boardElement : todoListElement}</main>
 
-          {view !== 'archived' && (
+          {view !== 'archived' && view !== 'board' && (
             <button
               className="mobile-fab"
               onClick={() => setComposerSheet(true)}
@@ -1126,7 +1127,7 @@ export default function App() {
                   </span>
                 </div>
 
-                {view !== 'archived' && (
+                {view !== 'archived' && view !== 'board' && (
                   <TodoComposer ref={composerRef} groups={state.groups} defaultGroupId={defaultGroupId} onAdd={addTodo} />
                 )}
 
