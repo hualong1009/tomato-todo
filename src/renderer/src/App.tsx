@@ -100,6 +100,13 @@ function sortTodos(a: Todo, b: Todo, archived = false): number {
 export default function App() {
   const [state, setState] = useState<AppState | null>(null)
   const [view, setView] = useState<ViewKey>('all')
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return window.localStorage.getItem('tomato.sidebarCollapsed') === '1'
+    } catch {
+      return false
+    }
+  })
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [maximized, setMaximized] = useState(false)
@@ -247,6 +254,15 @@ export default function App() {
     const timer = setInterval(() => setNow(Date.now()), 20000)
     return () => clearInterval(timer)
   }, [])
+
+  // 侧边栏折叠状态持久化到本地（仅渲染层状态，不进同步数据文件）
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('tomato.sidebarCollapsed', sidebarCollapsed ? '1' : '0')
+    } catch {
+      // 隐私模式等场景下 localStorage 不可用时静默降级为会话内状态
+    }
+  }, [sidebarCollapsed])
 
   useEffect(() => {
     if (selectedId && state && !state.todos.some((todo) => todo.id === selectedId)) {
@@ -1009,6 +1025,8 @@ export default function App() {
           <TitleBar
             maximized={maximized}
             syncState={syncState}
+            sidebarCollapsed={sidebarCollapsed}
+            onToggleSidebar={() => setSidebarCollapsed((value) => !value)}
             miniTimer={
               pomodoro && !pomodoroOpen ? (
                 <PomodoroMini session={pomodoro} todo={pomodoroTodo} onOpen={() => setPomodoroOpen(true)} />
@@ -1018,7 +1036,7 @@ export default function App() {
             onToggleMaximize={() => void window.api.windowToggleMaximize().then(setMaximized)}
             onClose={() => void window.api.windowClose()}
           />
-          <div className="app-layout">
+          <div className={`app-layout ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
             <Sidebar
               state={state}
               view={view}

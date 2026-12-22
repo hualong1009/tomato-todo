@@ -5,6 +5,7 @@ import {
   CloudIcon,
   CloudOffIcon,
   MinusIcon,
+  PanelLeftIcon,
   SquareIcon,
   TomatoIcon,
   XIcon
@@ -14,6 +15,8 @@ interface TitleBarProps {
   maximized: boolean
   syncState: SyncIndicatorSource
   miniTimer?: ReactNode
+  sidebarCollapsed: boolean
+  onToggleSidebar: () => void
   onMinimize: () => void
   onToggleMaximize: () => void
   onClose: () => void
@@ -23,6 +26,8 @@ export function TitleBar({
   maximized,
   syncState,
   miniTimer,
+  sidebarCollapsed,
+  onToggleSidebar,
   onMinimize,
   onToggleMaximize,
   onClose
@@ -31,6 +36,15 @@ export function TitleBar({
   return (
     <header className="titlebar">
       <div className="titlebar-drag">
+        <button
+          className={`sidebar-toggle ${sidebarCollapsed ? 'collapsed' : ''}`}
+          onClick={onToggleSidebar}
+          title={sidebarCollapsed ? '展开侧边栏' : '收起侧边栏'}
+          aria-label={sidebarCollapsed ? '展开侧边栏' : '收起侧边栏'}
+          data-testid="sidebar-toggle"
+        >
+          <PanelLeftIcon size={16} />
+        </button>
         <div className="brand">
           <span className="brand-mark">
             <TomatoIcon size={19} />
