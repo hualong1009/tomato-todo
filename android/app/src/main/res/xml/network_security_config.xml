@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 9+（API 28+）默认禁止明文 HTTP（cleartext)，WebView 里的 fetch 也受此限制，
+  会报 "Cleartext HTTP traffic to xxx not permitted"。
+
+  本应用允许用户自建 AI 网关（One API / New API 等，常见于局域网或自购服务器的明文 HTTP)，
+  与桌面端 Electron 行为保持一致，因此这里放开 cleartext；
+  HTTPS 站点不受影响，系统 CA 信任链保持不变。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

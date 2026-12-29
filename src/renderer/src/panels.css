@@ -66,6 +66,10 @@
   color: var(--muted-2);
 }
 
+.field small.field-warn {
+  color: var(--accent-2);
+}
+
 .field-wide {
   grid-column: 1 / -1;
 }

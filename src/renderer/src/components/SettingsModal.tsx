@@ -515,6 +515,12 @@ export function SettingsModal({ open, settings, onClose, onSave, onToast, onChec
                     data-testid="setting-ai-base"
                   />
                   <small>可填写到 /v1，也可直接填写完整的 /chat/completions 或 /messages 地址。</small>
+                  {/^http:\/\//i.test(draft.ai.baseUrl.trim()) && (
+                    <small className="field-warn" data-testid="ai-cleartext-warning">
+                      明文 HTTP：仅建议用于内网/自建的 AI 网关（Android 端已放开 cleartext 才能访问），
+                      走公网明文传输 API Key 存在被窃听风险。
+                    </small>
+                  )}
                 </label>
                 <label className="field">
                   <span>API Key</span>
